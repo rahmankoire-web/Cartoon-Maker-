@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ToonMaker - Free AI Cartoon Maker</title>
+<style>
+body{font-family:Arial;background:#111;color:#fff;text-align:center;padding:15px}
+input{width:90%;padding:12px;border-radius:10px;border:none;font-size:16px}
+button{padding:12px 20px;margin:10px;border:none;border-radius:10px;background:#ff0050;color:#fff;font-size:16px;font-weight:bold}
+canvas{width:100%;max-width:400px;border-radius:15px;background:#87CEEB}
+#preview{width:100%;max-width:400px;border-radius:15px}
+</style>
+</head>
+<body>
+<h1>🎬 ToonMaker AI</h1>
+<p>Type your cartoon story:</p>
+<input id="prompt" value="African boy running to lunch, cartoon style" />
+<br>
+<button onclick="makeCartoon()">✨ GENERATE CARTOON</button>
+<button onclick="downloadVideo()">⬇️ DOWNLOAD VIDEO</button>
+<br><br>
+<canvas id="c" width="400" height="400"></canvas>
+<br>
+<video id="preview" controls style="display:none"></video>
+<p id="status">Ready...</p>
+
+<script>
+let img = new Image();
+img.crossOrigin = "anonymous";
+let x = -100;
+let recorder, chunks=[];
+let canvas = document.getElementById('c');
+let ctx = canvas.getContext('2d');
+
+function makeCartoon(){
+  let p = document.getElementById('prompt').value;
+  document.getElementById('status').innerText = "AI is drawing... wait 10 sec...";
+  // FREE AI - Pollinations - no API key needed
+  img.src = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p + ", 2d cartoon, funny, colorful, white background") + "?width=400&height=400&seed=" + Math.floor(Math.random()*10000);
+  img.onload = () => {
+    document.getElementById('status').innerText = "Done! Now tap DOWNLOAD VIDEO";
+    animate();
+  }
+}
+
+function animate(){
+  // Start recording
+  let stream = canvas.captureStream(30);
+  chunks = [];
+  recorder = new MediaRecorder(stream, {mimeType:'video/webm'});
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstop = () => {
+    let blob = new Blob(chunks, {type:'video/webm'});
+    let url = URL.createObjectURL(blob);
+    let v = document.getElementById('preview');
+    v.src = url; v.style.display='block';
+    document.getElementById('status').innerText = "Video ready! Long-press video to save.";
+  };
+  recorder.start();
+  x = -100;
+  let frames = 0;
+  function draw(){
+    // Sky
+    ctx.fillStyle = "#87CEEB"; ctx.fillRect(0,0,400,400);
+    // Ground
+    ctx.fillStyle = "#7CFC00"; ctx.fillRect(0,320,400,80);
+    // School
+    ctx.fillStyle = "#fff"; ctx.fillRect(250,180,120,140);
+    ctx.fillStyle = "#000"; ctx.font="bold 14px Arial"; ctx.fillText("SCHOOL",270,220);
+    // Moving cartoon
+    ctx.drawImage(img, x, 150, 150, 150);
+    // Text like TikTok
+    ctx.fillStyle = "#fff"; ctx.fillRect(60,20,280,40);
+    ctx.fillStyle = "#000"; ctx.font="bold 18px Arial";
+    ctx.fillText("pov: it's lunch time", 90, 45);
+    x += 4;
+    if(x > 420) x = -100;
+    frames++;
+    if(frames < 180){ requestAnimationFrame(draw); }
+    else { recorder.stop(); }
+  }
+  draw();
+}
+
+function downloadVideo(){
+  if(!recorder || chunks.length==0){ alert("First tap GENERATE CARTOON and wait for video"); return; }
+  let blob = new Blob(chunks, {type:'video/webm'});
+  let a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = "toonmaker-video.webm";
+  a.click();
+}
+</script>
+</body>
+  </html>
